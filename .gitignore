@@ -1,0 +1,9 @@
+wl/out/
+*.tmp
+~$*
+Thumbs.db
+desktop.ini
+.openclaw/
+.opencode/
+.superpowers/
+__pycache__/

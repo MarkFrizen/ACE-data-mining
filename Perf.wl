@@ -10,7 +10,7 @@
    sections/tables (Atl`M8`PerfTable). Временные CSV создает и удаляет
    сама PerfMeasure — в $TemporaryDirectory, не в репо. Запуск из корня
    проекта в свежем ядре:
-   wolframscript -file wl/Perf.wl
+   wolframscript -file Perf.wl
    Кириллица в этом скрипте — только в комментариях: читаемые строки
    живут в пакетах. Кодировка UTF-8 без BOM, переводы строк LF. *)
 

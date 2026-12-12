@@ -1,0 +1,184 @@
+(* Content-type: application/vnd.wolfram.mathematica *)
+
+(*** Wolfram Notebook File ***)
+(* http://www.wolfram.com/nb *)
+
+(* CreatedBy='Wolfram 15.0' *)
+
+(*CacheID: 234*)
+(* Internal cache information:
+NotebookFileLineBreakTest
+NotebookFileLineBreakTest
+NotebookDataPosition[       154,          7]
+NotebookDataLength[      7391,        176]
+NotebookOptionsPosition[      6306,        150]
+NotebookOutlinePosition[      6806,        168]
+CellTagsIndexPosition[      6763,        165]
+WindowTitle->\:0417\:0430\:043F\:0443\:0441\:043A \:043F\:0440\:043E\:0435\
+\:043A\:0442\:0430
+WindowFrame->Normal*)
+
+(* Beginning of Notebook Content *)
+Notebook[{
+
+Cell[CellGroupData[{
+Cell["\:0417\:0430\:043f\:0443\:0441\:043a \:0430\:043d\:0430\:043b\:0438\
+\:0437\:0430 \:0446\:0438\:043a\:043b\:043e\:043d\:0438\:0447\:0435\:0441\
+\:043a\:043e\:0439 \:0430\:043a\:0442\:0438\:0432\:043d\:043e\:0441\:0442\
+\:0438", "Title",ExpressionUUID->"b7bcf045-0162-e749-b8e7-c6e19191c8c3"],
+
+Cell["\<\
+\:0412\:044b\:0431\:0435\:0440\:0438\:0442\:0435 \:043e\:043f\:0435\:0440\
+\:0430\:0446\:0438\:044e. \:0420\:0430\:0431\:043e\:0447\:0438\:0439 \:043a\
+\:0430\:0442\:0430\:043b\:043e\:0433 \:043f\:0440\:043e\:0435\:043a\:0442\
+\:0430 \:0443\:0441\:0442\:0430\:043d\:0430\:0432\:043b\:0438\:0432\:0430\
+\:0435\:0442\:0441\:044f \:0430\:0432\:0442\:043e\:043c\:0430\:0442\:0438\
+\:0447\:0435\:0441\:043a\:0438.\
+\>", "Text",
+ CellChangeTimes->{
+  4.0060615243127594`*^9},ExpressionUUID->"008a7336-e5c6-bf4a-ae8c-\
+3130940f6dff"],
+
+Cell["\<\
+\:041f\:0440\:0438 \:0437\:0430\:043f\:0443\:0441\:043a\:0435 \:043f\:043e\
+\:043b\:043d\:043e\:0433\:043e \:0430\:043d\:0430\:043b\:0438\:0437\:0430 \
+\:0438 \:0445\:0440\:043e\:043d\:043e\:043c\:0435\:0442\:0440\:0430\:0436\
+\:0430 \:043f\:043e\:044f\:0432\:043b\:044f\:044e\:0442\:0441\:044f \:0442\
+\:0440\:0438 \:0441\:043e\:043e\:0431\:0449\:0435\:043d\:0438\:044f: \
+Split::shdw, Normalize::shdw \:0438 Evaluate::shdw. \:042d\:0442\:043e \:043e\
+\:0436\:0438\:0434\:0430\:0435\:043c\:044b\:0435 \:043f\:0440\:0435\:0434\
+\:0443\:043f\:0440\:0435\:0436\:0434\:0435\:043d\:0438\:044f \:043e \:0441\
+\:043e\:0432\:043f\:0430\:0434\:0435\:043d\:0438\:0438 \:0438\:043c\:0451\
+\:043d \:0444\:0443\:043d\:043a\:0446\:0438\:0439. \:0414\:043e\:0436\:0434\
+\:0438\:0442\:0435\:0441\:044c Done.\
+\>", "Text",
+ CellFrame->True,
+ CellFrameMargins->10,
+ CellFrameColor->RGBColor[0.82, 0.78, 0.68],
+ FontColor->RGBColor[0.32, 0.3, 0.25],
+ Background->RGBColor[
+  0.96, 0.94, 0.88],ExpressionUUID->"16664c17-662a-f944-b0f6-b7297f2fde19"],
+
+Cell[BoxData[
+ TagBox[GridBox[{
+    {
+     ButtonBox["\<\"\:041f\:043e\:043b\:043d\:044b\:0439 \:0430\:043d\:0430\
+\:043b\:0438\:0437 - Run.wl\"\>",
+      Appearance->Automatic,
+      ButtonFunction:>(SetDirectory[
+         NotebookDirectory[]]; Get[
+         FileNameJoin[{
+           Directory[], "Run.wl"}], CharacterEncoding -> "UTF-8"]),
+      Evaluator->Automatic,
+      ImageSize->{400, 38},
+      Method->"Queued"]},
+    {
+     ButtonBox["\<\"\:0425\:0440\:043e\:043d\:043e\:043c\:0435\:0442\:0440\
+\:0430\:0436 - Perf.wl\"\>",
+      Appearance->Automatic,
+      ButtonFunction:>(SetDirectory[
+         NotebookDirectory[]]; Get[
+         FileNameJoin[{
+           Directory[], "Perf.wl"}], CharacterEncoding -> "UTF-8"]),
+      Evaluator->Automatic,
+      ImageSize->{400, 38},
+      Method->"Queued"]},
+    {
+     ButtonBox["\<\"\:0412\:0441\:0435 \:0442\:0435\:0441\:0442\:044b - \
+wl/tests\"\>",
+      Appearance->Automatic,
+      ButtonFunction:>(SetDirectory[
+         NotebookDirectory[]]; $CellContext`report = TestReport[
+          Sort[
+           FileNames["*.wlt",
+            FileNameJoin[{"wl", "tests"}]]], TimeConstraint -> 20];
+       Print["\:0422\:0435\:0441\:0442\:043e\:0432 \:0443\:0441\:043f\:0435\
+\:0448\:043d\:043e: ",
+         $CellContext`report["TestsSucceededCount"], " \:0438\:0437 ",
+         Length[
+          $CellContext`report["TestResults"]]]),
+      Evaluator->Automatic,
+      ImageSize->{400, 38},
+      Method->"Queued"]}
+   },
+   DefaultBaseStyle->"Column",
+   GridBoxAlignment->{"Columns" -> {{Left}}},
+   GridBoxItemSize->{"Columns" -> {{Automatic}}, "Rows" -> {{Automatic}}},
+   GridBoxSpacings->{"Columns" -> {{Automatic}}, "Rows" -> {{1}}}],
+  "Column"]], "Output",ExpressionUUID->"f60db171-d3de-6247-b5dc-e0d8ed89c8b1"],
+
+Cell["\<\
+\:041f\:043e\:0441\:043b\:0435 \:043f\:043e\:043b\:043d\:043e\:0433\:043e \
+\:0430\:043d\:0430\:043b\:0438\:0437\:0430 \:0438 \:0445\:0440\:043e\:043d\
+\:043e\:043c\:0435\:0442\:0440\:0430\:0436\:0430 \:0432\:044b\:0432\:043e\
+\:0434\:0438\:0442\:0441\:044f Done. \:041f\:043e\:0441\:043b\:0435 \:0442\
+\:0435\:0441\:0442\:043e\:0432 \:0432\:044b\:0432\:043e\:0434\:0438\:0442\
+\:0441\:044f \:0447\:0438\:0441\:043b\:043e \:0443\:0441\:043f\:0435\:0448\
+\:043d\:044b\:0445 \:0442\:0435\:0441\:0442\:043e\:0432 \:0438 \:0438\:0445 \
+\:043e\:0431\:0449\:0435\:0435 \:043a\:043e\:043b\:0438\:0447\:0435\:0441\
+\:0442\:0432\:043e.\
+\>", "Text",ExpressionUUID->"f8146115-caa3-7045-9f58-499083d42870"],
+
+Cell[CellGroupData[{
+
+Cell["\:0420\:0435\:0437\:0443\:043b\:044c\:0442\:0430\:0442\:044b \:0440\
+\:0430\:0431\:043e\:0442\:044b \:043d\:0430\:0445\:043e\:0434\:044f\:0442\
+\:0441\:044f :", "Subsection",
+ CellChangeTimes->{{4.006061432570156*^9, 
+  4.006061465840088*^9}},ExpressionUUID->"5803a846-dee2-404d-bb65-\
+fa90fc60afc7"],
+
+Cell["\<\
+\:0418\:043d\:0442\:0435\:0440\:0430\:043a\:0442\:0438\:0432\:043d\:044b\:0439\
+ \:043e\:0442\:0447\:0451\:0442 - wl/Report.nb.
+\:0420\:0435\:0437\:0443\:043b\:044c\:0442\:0430\:0442\:044b \:0432 JSON: \
+wl/out.
+\:0420\:0438\:0441\:0443\:043d\:043a\:0438: sections/figures. 
+\:0422\:0430\:0431\:043b\:0438\:0446\:044b: sections/tables. 
+\:0425\:0440\:043e\:043d\:043e\:043c\:0435\:0442\:0440\:0430\:0436 \:0437\
+\:0430\:043f\:0438\:0441\:044b\:0432\:0430\:0435\:0442\:0441\:044f  \:0432 \
+wl/out/perf.json, \:0442\:0430\:043a\:0436\:0435 \:043e\:0431\:043d\:043e\
+\:0432\:043b\:044f\:044e\:0442\:0441\:044f \:0440\:0438\:0441\:0443\:043d\
+\:043e\:043a 3.7 \:0438 \:0442\:0430\:0431\:043b\:0438\:0446\:0430 3.7.\
+\>", "Text",
+ CellChangeTimes->{{4.006061427046232*^9, 4.006061440815136*^9}, {
+  4.006061471334114*^9, 
+  4.00606150068169*^9}},ExpressionUUID->"40662683-8b4f-4242-a0e0-\
+36e531cdb81f"]
+}, Open  ]]
+}, Open  ]]
+},
+WindowSize->{1280, 732},
+WindowMargins->{{-5.5, Automatic}, {Automatic, -5.5}},
+WindowTitle->"\:0417\:0430\:043f\:0443\:0441\:043a \:043f\:0440\:043e\:0435\
+\:043a\:0442\:0430",
+FrontEndVersion->"15.0 for Microsoft Windows (64-bit) (July 2, 2026)",
+StyleDefinitions->"Default.nb",
+ExpressionUUID->"1c1bdb8e-9f70-e046-bab9-9d5e377c6338"
+]
+(* End of Notebook Content *)
+
+(* Internal cache information *)
+(*CellTagsOutline
+CellTagsIndex->{}
+*)
+(*CellTagsIndex
+CellTagsIndex->{}
+*)
+(*NotebookFileOutline
+Notebook[{
+Cell[CellGroupData[{
+Cell[671, 24, 297, 3, 96, "Title",ExpressionUUID->"b7bcf045-0162-e749-b8e7-c6e19191c8c3"],
+Cell[971, 29, 536, 10, 33, "Text",ExpressionUUID->"008a7336-e5c6-bf4a-ae8c-3130940f6dff"],
+Cell[1510, 41, 1040, 18, 76, "Text",ExpressionUUID->"16664c17-662a-f944-b0f6-b7297f2fde19"],
+Cell[2553, 61, 1775, 46, 157, "Output",ExpressionUUID->"f60db171-d3de-6247-b5dc-e0d8ed89c8b1"],
+Cell[4331, 109, 705, 10, 33, "Text",ExpressionUUID->"f8146115-caa3-7045-9f58-499083d42870"],
+Cell[CellGroupData[{
+Cell[5061, 123, 306, 5, 53, "Subsection",ExpressionUUID->"5803a846-dee2-404d-bb65-fa90fc60afc7"],
+Cell[5370, 130, 908, 16, 121, "Text",ExpressionUUID->"40662683-8b4f-4242-a0e0-36e531cdb81f"]
+}, Open  ]]
+}, Open  ]]
+}
+]
+*)
+

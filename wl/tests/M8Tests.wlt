@@ -1,16 +1,8 @@
-(* M8Tests.wlt :: тесты модуля Atl`M8` (рисунки 3.1-3.6 PNG+SVG,
-   таблицы 3.1-3.6 и 3.9 MD+CSV, Report.nb с Manipulate - см. ::usage в
-   wl/M8Report.wl).
-   Публичный символ Notebook переименован в ReportNotebook
-   (голое Notebook внутри пакета разрешалось в Atl`M8`Notebook, а не
-   System`Notebook - факт Notebook::shdw в прогоне Run.wl).
+(* M8Tests.wlt :: тесты рисунков 3.1-3.6 в PNG и SVG, таблиц 3.1-3.6
+   и 3.9 в Markdown и CSV, а также интерактивного Report.nb.
    Запуск из корня проекта:
-   python aitool/wlt_probe.py wl/tests/M8Tests.wlt --timeout 300
-   Глобальные переменные имеют префикс m8*, потому что TestReport исполняет
-   все .wlt в одном ядре; каждый тест несет TestID. Правило компактного
-   Actual: любое вещественное сравнение спрятано за флагом m8Loaded или
-   обернуто в TrueQ, Actual в любом состоянии - числа/True/False/короткие
-   списки, никогда не state, не Dataset и не модель. *)
+   TestReport["wl/tests/M8Tests.wlt", TimeConstraint -> 20]
+   Глобальные переменные имеют префикс m8*, каждый тест несет TestID. *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -27,14 +19,11 @@ Get[FileNameJoin[{Directory[], "wl", "M8Report.wl"}], CharacterEncoding -> "UTF-
 m8Loaded = AllTrue[{Atl`M8`Figures, Atl`M8`Tables, Atl`M8`ReportNotebook},
    DownValues[#] =!= {} &];
 
-(* Прогрев ML вне тестов - как в wl/tests/M6RegressionTests.wlt; за
-   флагом, потому что в RED Predict/NetTrain не вызываются вовсе *)
+(* Прогрев ML вне тестов выполняется при загруженном модуле M8. *)
 If[m8Loaded, TimeSeriesModelFit[TimeSeries[Range[24]], {"AR", 1}]];
 
-(* Фикстуры на реальных данных: полный прогон конвейера до M7, LT и
-   walk-forward считаются один раз на файл, каждая - под флагом; в RED
-   вместо них Missing["RED"] и пустые списки, тяжелые вызовы не
-   вычисляются вовсе *)
+(* Полный прогон конвейера до M7, протокол LT и walk-forward на реальных
+   данных вычисляются один раз на файл при загруженном модуле M8. *)
 m8DataFile = FileNameJoin[{Directory[], "atlantic_ace.csv"}];
 m8State = If[m8Loaded,
    Atl`M7`Evaluate[Atl`M4`Normalize[Atl`M4`Features[Atl`M4`Split[
@@ -46,8 +35,8 @@ m8State = If[m8Loaded,
    Join[m8State, <|"LT" -> m8Lt, "WalkForward" -> m8Wf|>],
    Missing["RED"]];
 m8Dir = FileNameJoin[{$TemporaryDirectory, "atl_m8_test"}];
-(* каталог фикстур чистится перед созданием: файлы прошлого GREEN
-   маскировали бы регрессию - тесты проверяют FileExistsQ *)
+(* Каталог фикстур очищается перед созданием, чтобы проверки FileExistsQ
+   относились к файлам текущего прогона. *)
 If[DirectoryQ[m8Dir], DeleteDirectory[m8Dir, DeleteContents -> True]];
 CreateDirectory[m8Dir];
 m8Fig = If[m8Loaded, Atl`M8`Figures[m8State, m8Dir], {}];
@@ -60,8 +49,7 @@ m8Nb = If[m8Loaded, Atl`M8`ReportNotebook[m8State,
    первый аргумент не голый символ) и вычисляется на управляемых
    данных: 12 подписей месяцев, a и pr - по 12 чисел. Из графики
    берутся подписи месяцев под группами столбцов и число различных
-   цветов столбцов. Ожидание в тестах выведено руками. За флагом: в RED
-   вместо фикстур Missing["RED"] *)
+   цветов столбцов. Ожидаемые значения заданы вручную. *)
 (* управляемые данные для второй диаграммы: k = 2, три профиля по 12
    месяцев с вершиной 134 - автоматический диапазон ListLinePlot считает
    такие вершины выбросами и обрезает; ключ Profiles - целое k *)
@@ -103,9 +91,8 @@ If[m8Loaded && StringQ[m8Nb] && FileExistsQ[m8Nb],
     rng = If[MissingQ[g2], Missing["RED"], PlotRange /. AbsoluteOptions[g2, PlotRange]];
     m8ProfTop = If[ListQ[rng] && Length[rng] === 2, Last[N[rng[[2]]]], Missing["RED"]]]];
 
-(* M8-01: шесть рисунков 3.1-3.6 в PNG и SVG (12 файлов с точными
-   именами), каждый PNG больше 1000 байт; Figures возвращает 12 путей.
-   В RED ветка If дает ConstantArray[False, 19] *)
+(* M8-01: шесть рисунков 3.1-3.6 в PNG и SVG, всего 12 файлов с точными
+   именами. Каждый PNG больше 1000 байт, Figures возвращает 12 путей. *)
 VerificationTest[
   If[! m8Loaded, ConstantArray[False, 19],
    Module[{names, files},
@@ -127,13 +114,10 @@ VerificationTest[
    Missing[ и Failed); CSV таблицы 3.4_metrics_regression содержит
    строку RMSE; ExportJSON на точных числах (1/3, Sqrt[2], корень
    StandardDeviation) и целом 624 дает непустой файл, машинные
-   вещественные и ЦЕЛОЕ 624 при импорте; каждый MD свободен и от
-   следов невычисленных обращений к ассоциациям (стрелки правил
-   " -> " и хвосты "}[" - факт поломки таблицы 3.9).
-   Факт диагностики: Import[..., "JSON"]
-   в WL 15.0.1 возвращает список правил, а не ассоциацию, поэтому
-   ожидание - список правил с машинными числами и строковыми ключами.
-   В RED ветка If дает ConstantArray[False, 30] *)
+   вещественные и целое 624 при импорте. Markdown не содержит
+   невычисленных обращений к ассоциациям " -> " и "}[".
+   Import[..., "JSON"] в WL 15.0.1 возвращает список правил,
+   поэтому ожидаются машинные числа и строковые ключи. *)
 VerificationTest[
   If[! m8Loaded, ConstantArray[False, 30],
    Module[{names, files, mdFiles, csv},
@@ -162,10 +146,7 @@ VerificationTest[
   TestID -> "M8-02 Seven tables in MD and CSV"];
 
 (* M8-03: Report.nb существует, содержит ячейку Manipulate и ячейки
-   типов Title и Input и не содержит символ пакета Atl`M8`Notebook -
-   след ошибки затенения System`Notebook внутри пакета (Report.nb
-   был не тетрадью, а одной невычисленной формой). В RED ветка If
-   дает False *)
+   типов Title и Input. Тетрадное выражение использует System`Notebook. *)
 VerificationTest[
   If[! m8Loaded, False,
    Module[{s},
@@ -177,30 +158,22 @@ VerificationTest[
   True,
   TestID -> "M8-03 Notebook has a Manipulate cell"];
 
-(* M8-04: в Report.nb диаграмма "наблюдение + прогноз" группирует
-   столбцы по месяцам: на управляемых данных под группами стоят ровно
-   12 подписей месяцев. Дефект 07.12.2026: BarChart[{a, pr}] рисовал
-   две группы по рядам, подписи месяцев уезжали на группы (оставались
-   только "Янв" и "Фев"). В RED ветка If дает False *)
+(* M8-04: диаграмма "наблюдение + прогноз" в Report.nb группирует
+   столбцы по месяцам. На управляемых данных проверяются 12 подписей. *)
 VerificationTest[
   If[! m8Loaded, False, TrueQ[m8NbLabels === m8NbMonths]],
   True,
   TestID -> "M8-04 Monthly chart groups bars by month"];
 
-(* M8-05: столбцы диаграммы "наблюдение + прогноз" раскрашены по
-   ряду - 2 цвета, и легенда "Наблюдение"/"Регрессия (МНК)" метит
-   ряды. Дефект 07.12.2026: цвет шел по позиции в группе, 12 цветов,
-   легенда метила январский и февральский столбец. В RED False *)
+(* M8-05: столбцы диаграммы "наблюдение + прогноз" раскрашены по двум
+   рядам данных, легенда содержит "Наблюдение" и "Регрессия (МНК)". *)
 VerificationTest[
   If[! m8Loaded, False, TrueQ[Length[m8NbColors] === 2]],
   True,
   TestID -> "M8-05 Monthly chart colors bars by series"];
 
-(* M8-06: диаграмма средних профилей кластеров показывает все значения
-   профилей: верх диапазона по y не ниже максимума данных (на
-   управляемых данных 134). Дефект 07.12.2026: PlotRange -> Automatic
-   по умолчанию отбрасывает выбросы - при k = 8 вершина 134.3
-   обрезалась до 44.5. В RED ветка If дает False *)
+(* M8-06: диаграмма средних профилей кластеров показывает все значения.
+   Верх диапазона по y не ниже максимума управляемых данных, равного 134. *)
 VerificationTest[
   If[! m8Loaded, False, TrueQ[m8ProfTop >= 134]],
   True,

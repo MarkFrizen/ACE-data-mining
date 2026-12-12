@@ -1,28 +1,13 @@
 (* C3IntegrationTests.wlt :: интеграционный тест описательной ветви C-3:
-   ассоциативные правила (Atl`M9`) и бикластеры (Atl`M10`) в конвейере.
-   Проверяет контракты M9 и M10 на реальных данных с порогами,
-   утвержденными владельцем 09.12.2026 (minSupport = 0.05, minConfidence =
-   0.6, delta = 1; параметры бикластеризации maxCount = 5, minRows = 5,
-   minCols = 3 - значения по умолчанию, подтвержденные калибровкой),
-   новые функции Atl`M8` (AssociationTable, BiclusterTable, BiclusterPlot)
-   и экспорт новых ключей состояния Association и Biclusters через
-   Atl`M8`ExportJSON. Запуск из корня проекта (свежее ядро, cwd = корень):
-   python aitool/wlt_probe.py wl/tests/C3IntegrationTests.wlt --timeout 120
-   Флаг m12Loaded - по DownValues трех новых символов M8: TestReport при
-   чтении файла заранее создает символы как пустые, и проверка по Names
-   дала бы ложный True. Глобальные переменные имеют префикс m12*, потому
-   что TestReport исполняет все .wlt в одном ядре; каждый тест несет
-   TestID. Правило компактного Actual: сравнения обернуты в TrueQ/===,
-   вызовы новых функций M8 спрятаны за флагом m12Loaded (в RED ветка If
-   дает ConstantArray[False, n]); Actual в любом состоянии - числа, True/
-   False и короткие списки, никогда не state, не Dataset и не модель.
-   Вся тяжелая работа с реальными данными (M2-M4, AssociationStudy,
-   FindBiclusters) выполняется один раз в преамбуле; функции M5-M7
-   (обучение моделей) не вызываются - ветвь описательная.
-   Кириллица в строках теста строится из кодов символов, а MD-файлы
-   читаются по байтам в явном UTF-8: файл читается пробником без явной
-   кодировки, и кириллица в строковом литерале могла бы исказиться; в
-   комментариях кириллица безопасна. *)
+   ассоциативные правила Atl`M9` и бикластеры Atl`M10` в конвейере.
+   Проверяются параметры minSupport = 0.05, minConfidence = 0.6, delta = 1,
+   maxCount = 5, minRows = 5, minCols = 3, функции AssociationTable,
+   BiclusterTable, BiclusterPlot и экспорт ключей Association и Biclusters.
+   Запуск из корня проекта:
+   TestReport["wl/tests/C3IntegrationTests.wlt", TimeConstraint -> 20]
+   Глобальные переменные имеют префикс m12*, каждый тест несет TestID.
+   Функции M5-M7 не вызываются, поскольку ветвь описательная.
+   MD-файлы читаются по байтам в явном UTF-8. *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -35,17 +20,14 @@ Get[FileNameJoin[{Directory[], "wl", "M8Report.wl"}], CharacterEncoding -> "UTF-
 Get[FileNameJoin[{Directory[], "wl", "M9Association.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M10Bicluster.wl"}], CharacterEncoding -> "UTF-8"];
 
-(* Флаг готовности новых функций M8 - только по DownValues *)
+(* Загрузка функций M8 проверяется по непустым DownValues. *)
 m12Loaded = AllTrue[{Atl`M8`AssociationTable, Atl`M8`BiclusterTable,
     Atl`M8`BiclusterPlot}, DownValues[#] =!= {} &];
 
-(* Фикстуры на реальных данных: цепочка CSV -> M4 (Split -> Features ->
-   Normalize), затем описательная ветвь C-3 один раз на файл - как в
-   Run.wl: AssociationStudy и FindBiclusters с утвержденными порогами,
-   флаг Degenerate - MSR выше порога либо размеры не выше минимальных.
-   Пакеты M9/M10 зелевые и этим тестом не проверяются, поэтому вызовы не
-   спрятаны за флаг; при нерегулярном результате список бикластеров
-   подменяется пустым *)
+(* Фикстуры реальных данных: цепочка CSV -> M4 (Split -> Features ->
+   Normalize), затем AssociationStudy и FindBiclusters с параметрами Run.wl.
+   Флаг Degenerate означает MSR выше порога либо минимальные размеры.
+   При нерегулярном результате список бикластеров подменяется пустым. *)
 m12DataFile = FileNameJoin[{Directory[], "atlantic_ace.csv"}];
 m12Base = Atl`M4`Normalize[Atl`M4`Features[Atl`M4`Split[
     Atl`M3`Preprocess[Atl`M2`Load[m12DataFile]]]]];
@@ -105,7 +87,7 @@ m12SynState = <|"Raw" ->
     Flatten[Table[{{y, m, 1}, 1. m, 0.}, {y, {1851, 1852}}, {m, 12}], 1],
   "Association" -> m12SynAssoc, "Biclusters" -> m12SynBic|>;
 
-(* M12-01: контракт M9 на реальных данных с утвержденными порогами:
+(* M12-01: контракт M9 на реальных данных с заданными порогами:
    2064 транзакции, 18 элементов, 20 правил; у всех правил консеквент
    {act}, Lift > 1, Support и Confidence в (0, 1]; список упорядочен по
    убыванию Lift. При нерегулярном результате счетчики и правила
@@ -148,7 +130,7 @@ VerificationTest[
    все непустые строки начинаются с "|" и их 22 (шапка, разделитель,
    20 правил); CSV через Import - 21 строка по 6 полей; детерминизм -
    FileHash двух вызовов подряд совпадают. Старые файлы удаляются перед
-   вызовом. В RED ветка If дает ConstantArray[False, 9] *)
+   вызовом. *)
 VerificationTest[
   If[! m12Loaded, ConstantArray[False, 9],
    Module[{md, csv, p, h1, h2, lines, csvData},
@@ -177,8 +159,7 @@ VerificationTest[
    5 бикластеров) по 6 полей; в MD 7 строк-таблицы, колонка «Вырожден» -
    только «да» или «нет» (2 и 3), ячейка MSR - число с тремя знаками
    после точки; детерминизм - FileHash двух вызовов подряд совпадают.
-   «да»/«нет» - из кодов символов (m12Da, m12Net). В RED ветка If дает
-   ConstantArray[False, 11] *)
+   «да»/«нет» задаются кодами символов m12Da и m12Net. *)
 VerificationTest[
   If[! m12Loaded, ConstantArray[False, 11],
    Module[{md, csv, p, h1, h2, lines, csvData, rows},
@@ -206,10 +187,9 @@ VerificationTest[
   ConstantArray[True, 11],
   TestID -> "M12-04 BiclusterTable artifacts"];
 
-(* M12-05: BiclusterPlot на реальном состоянии - bicluster_main.png и .svg
-   созданы и непусты, функция возвращает список из двух путей. Побайтовую
-   идентичность PNG между вызовами не требуем - только существование и
-   непустота. В RED ветка If дает ConstantArray[False, 3] *)
+(* M12-05: BiclusterPlot на реальном состоянии создает непустые
+   bicluster_main.png и .svg и возвращает список из двух путей.
+   Проверяются существование и размер файлов. *)
 VerificationTest[
   If[! m12Loaded, ConstantArray[False, 3],
    Module[{png, svg, p},
@@ -223,9 +203,8 @@ VerificationTest[
   ConstantArray[True, 3],
   TestID -> "M12-05 BiclusterPlot main bicluster"];
 
-(* M12-06: гарды новых функций M8 на пустой ассоциации - сообщение и
-   $Failed, сравнение строгое; сообщения глушатся. В RED ветка If дает
-   ConstantArray[False, 3] *)
+(* M12-06: функции M8 на пустой ассоциации возвращают $Failed
+   и выдают сообщение. Сравнение строгое, сообщения глушатся. *)
 VerificationTest[
   If[! m12Loaded, ConstantArray[False, 3],
    {TrueQ[Quiet[Atl`M8`AssociationTable[<||>, m12Dir]] === $Failed],
@@ -239,7 +218,7 @@ VerificationTest[
    Counts.RuleCount 20 (2064 транзакций, 18 элементов, 20 правил с
    консеквентом act), у Biclusters - список из 5 записей с флагом
    Degenerate и целыми годами, параметры Delta/MaxCount/MinRows/MinCols
-   на месте. В RED проходит: ExportJSON - существующая функция M8 *)
+   на месте. Экспорт выполняется функцией Atl`M8`ExportJSON. *)
 VerificationTest[
   Module[{ja, jb, pa, pb, a, b},
     ja = FileNameJoin[{m12Dir, "association_test.json"}];
@@ -273,8 +252,7 @@ VerificationTest[
    машинные вещественные в CSV, булев флаг проходит через CSV булевым
    значением (штатный Export "CSV" печатает его словом true в нижнем
    регистре, Import возвращает True). Ожидаемые кириллические строки
-   собраны из кодов символов (m12HeadA, m12HeadB, m12Da). В RED ветка If
-   дает ConstantArray[False, 16] *)
+   собраны из кодов символов m12HeadA, m12HeadB и m12Da. *)
 VerificationTest[
   If[! m12Loaded, ConstantArray[False, 16],
    Module[{mdA, csvA, mdB, csvB, linesA, linesB, dA, dB, pA, pB},

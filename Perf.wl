@@ -1,10 +1,7 @@
 (* Perf.wl :: хронометраж операций конвейера M2–M6.
-   Логика хронометража — в Atl`M8`PerfMeasure[sizes, repeats] (раньше
-   замеры жили в этом скрипте и рассинхро-
-   низировали целочисленные ключи n, из-за чего LinearModelFit получал
-   Missing и perf.json оставался пустым; теперь замеры тестируются
-   пробником в M11-06). Скрипт вызывает PerfMeasure на префиксах
-   n из {252, 516, 1032, 2064} с тремя повторами и пишет артефакты:
+   Измерения выполняет Atl`M8`PerfMeasure[sizes, repeats]. Скрипт вызывает
+   PerfMeasure на префиксах n из {252, 516, 1032, 2064} с тремя повторами
+   и пишет артефакты:
    wl/out/perf.json (через Atl`M8`ExportJSON), рисунок 3.7_perf_time_
    vs_n в sections/figures (Atl`M8`PerfPlot), таблица 3.7_perf в
    sections/tables (Atl`M8`PerfTable). Временные CSV создает и удаляет

@@ -76,18 +76,13 @@ wf = Atl`M7`WalkForward[state];
 If[wf === $Failed, Exit[1]];
 state = Join[state, <|"WalkForward" -> wf|>];
 
-(* описательная ветвь C-3: ассоциативные правила (M9) и бикластеры (M10).
-   Пороги minSupport = 0.05, minConfidence = 0.6 и delta = 1 утверждены
-   владельцем 09.12.2026; параметры бикластеризации maxCount = 5,
-   minRows = 5, minCols = 3 — значения по умолчанию Atl`M10`FindBiclusters,
-   подтвержденные калибровкой. Ветка описательная: описывает структуру
-   данных и в метрики прогноза (metrics.json, walk-forward) не входит.
-   Каждый бикластер помечается флагом Degenerate — MSR выше порога либо
-   размеры не выше минимальных (семантика как в aitool/c3_experiments.wls).
-   В состояние добавляются ключи Association и Biclusters; сбой
-   AssociationStudy или FindBiclusters останавливает скрипт с кодом
-   возврата 1 — до ротации metrics.json, чтобы сбой ветви не разрушал
-   пару metrics.json/metrics_prev.json *)
+(* Описательная ветвь C-3: ассоциативные правила M9 и бикластеры M10.
+   Используются minSupport = 0.05, minConfidence = 0.6, delta = 1,
+   maxCount = 5, minRows = 5, minCols = 3. Ветвь описывает структуру
+   данных и не входит в метрики прогноза. Каждый бикластер помечается
+   флагом Degenerate при MSR выше порога либо минимальных размерах.
+   В состояние добавляются ключи Association и Biclusters. Сбой ветви
+   останавливает скрипт до обновления metrics.json. *)
 assoc = Atl`M9`AssociationStudy[state, 0.05, 0.6];
 If[assoc === $Failed, Exit[1]];
 bicRaw = Atl`M10`FindBiclusters[state, 1];

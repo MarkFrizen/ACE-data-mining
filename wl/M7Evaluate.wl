@@ -43,10 +43,8 @@
    их не создаёт. Функции M6 вызываются по одному разу на модель без
    кэшей и опций; SeedRandom[Atl`M1`Seed] выполняется внутри M6 и
    ClusterYears, M7 стохастических вызовов не делает.
-   Крючок под критерий Фридмана: при DownValues[Atl`Friedman`Test] =!= {}
-   в Metrics добавляется ключ Friedman; сам критерий в этой задаче
-   не пишется, передается вся ассоциация Metrics (сигнатура будущего
-   критерия неизвестна).
+   При наличии определения Atl`Friedman`Test в Metrics добавляется ключ
+   Friedman, а функции передается вся ассоциация Metrics.
    Тексты ::usage и ::message русские; кодировка
    UTF-8 без BOM, переводы строк LF; каждый Get — с CharacterEncoding ->
    "UTF-8". Atl`M7`Evaluate затеняет System`Evaluate (как Atl`M4`
@@ -181,10 +179,7 @@ Evaluate[state_Association] :=
         "Cluster.ElbowK" -> cl["ElbowK"],
         "Cluster.Penalty" -> cl["Penalty"],
         "Cluster.Spread" -> cl["Spread"]|>]|>];
-    (* крючок под критерий Фридмана: критерий в этой задаче не
-       пишется; при наличии Atl`Friedman`Test передается вся ассоциация
-       Metrics - сигнатура будущего критерия неизвестна, угадывать
-       скаляры нельзя *)
+    (* При наличии Atl`Friedman`Test функции передается вся ассоциация Metrics *)
     If[DownValues[Atl`Friedman`Test] =!= {},
      res["Metrics"]["Friedman"] = Atl`Friedman`Test[res["Metrics"]]];
     res];

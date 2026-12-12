@@ -1,16 +1,9 @@
 (* IntegrationTests.wlt :: интеграционный тест по стадиям.
-   Проверяет сквозную цепочку CSV -> M4 -> LT -> M7 на реальных данных
-   (без ошибок, все LT Pass, конечные метрики) и артефакты дополнений
-   M8 (PerfPlot, PerfTable, ResidualsPlot). Запуск из корня проекта
-   (свежее ядро, cwd = корень):
-   python aitool/wlt_probe.py wl/tests/IntegrationTests.wlt --timeout 300
-   Флаг m11Loaded по DownValues четырех новых символов M8 сохранен как
-   защита от вакуумного прохода. Глобальные переменные имеют префикс
-   m11*, потому что TestReport исполняет все .wlt в одном ядре; каждый
-   тест несет TestID. Правило компактного Actual: вещественные
-   сравнения обернуты в TrueQ, вызовы новых функций M8 спрятаны за
-   флагом m11Loaded, Actual в любом состоянии - числа/True/False/
-   короткие списки, никогда не state, не Dataset и не модель. *)
+   Проверяет цепочку CSV -> M4 -> LT -> M7 на реальных данных и
+   артефакты M8: PerfPlot, PerfTable, ResidualsPlot.
+   Запуск из корня проекта:
+   TestReport["wl/tests/IntegrationTests.wlt", TimeConstraint -> 20]
+   Глобальные переменные имеют префикс m11*, каждый тест несет TestID. *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -27,9 +20,7 @@ Get[FileNameJoin[{Directory[], "wl", "M8Report.wl"}], CharacterEncoding -> "UTF-
    тестами M11-03/M11-04, поэтому они не стартуют на холодном ядре *)
 TimeSeriesModelFit[TimeSeries[Range[24]], {"AR", 1}];
 
-(* Флаг готовности дополнений M8 - только по DownValues: TestReport при
-   чтении файла заранее создает упомянутые в нем символы как пустые, и
-   проверка по Names дала бы ложный True *)
+(* Загрузка функций M8 проверяется по непустым DownValues. *)
 m11Loaded = AllTrue[{Atl`M8`ResidualsPlot, Atl`M8`PerfPlot, Atl`M8`PerfTable,
     Atl`M8`PerfMeasure}, DownValues[#] =!= {} &];
 
@@ -56,9 +47,8 @@ m11Perf = <|"Sizes" -> m11Sizes, "Repeats" -> 3,
      AssociationThread[m11Sizes, N[m11Sizes]^m11Slope[#]/10.^6] & /@ Keys[m11Slope]],
    "Slope" -> m11Slope|>;
 
-(* Реальный хронометраж PerfMeasure на уменьшенном наборе n:
-   только за флагом — в RED функции нет, и вызов нарушил
-   бы RED-безопасность; один повтор, чтобы преамбула оставалась быстрой. *)
+(* Хронометраж PerfMeasure на уменьшенном наборе n выполняется один раз
+   при загруженных функциях M8. *)
 m11PerfReal = If[m11Loaded, Atl`M8`PerfMeasure[{252, 516}, 1],
    Missing["RED"]];
 
@@ -153,7 +143,7 @@ VerificationTest[
   {True, True, True},
 TestID -> "M11-05 Evaluate metrics are finite numbers"];
 
-(* M11-06: дополнения M8 строят артефакты производительности (таблица
+(* M11-06: функции M8 строят артефакты производительности (таблица
    и рисунок 3.7) и остатков (рисунок 3.8) на синтетическом perf и
    состоянии после M7 - шесть файлов с точными именами; плюс
    PerfMeasure на реальных данных с уменьшенным набором n = {252, 516},
@@ -164,8 +154,8 @@ TestID -> "M11-05 Evaluate metrics are finite numbers"];
    процесса в $TemporaryDirectory не осталось; старые
    артефакты удаляются перед вызовами (FileExistsQ - по свежим
    файлам), ResidualsPlot зовется на состоянии после M7, CSV 3.7
-   проверяется Import'ом на ровно 4 поля в каждой строке (заголовок
-   с запятой квотируется). В RED ветка If дает ConstantArray[False, 14] *)
+   проверяется Import'ом на ровно 4 поля в каждой строке, заголовок
+   с запятой квотируется. *)
 VerificationTest[
   If[! m11Loaded, ConstantArray[False, 14],
    Module[{files, pr, mdTxt, csvFile, csvData, six, keysOk, timesOk, slopesOk,

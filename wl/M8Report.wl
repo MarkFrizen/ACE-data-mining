@@ -13,21 +13,12 @@
    таблиц 3.1–3.6 и 3.9 в Markdown и CSV (14 файлов); ReportNotebook[
    state, path] записывает интерактивный Report.nb штатным
    Export[..., "NB"] с встроенными данными atlData.
-   Тетрадное выражение пишется как System`Notebook: контекст пакета
-   стоит раньше System` в $ContextPath, поэтому голое Notebook внутри
-   пакета разрешается в Atl`M8`Notebook — рекурсивный вызов и
-   не-тетрадь на выходе (факт первого прогона 04.12.2026,
-   Notebook::shdw); потому публичный символ переименован в
-   ReportNotebook.
-   ExportJSON[data, path] рекурсивно приводит ключи ассоциаций к
-   строкам и числовые листья — к машинным вещественным с
-   восстановлением целых (подробности у m8jsonVal ниже и в
-   ::usage); штатный Export[..., "JSON"] отклоняет ассоциации с
-   нестроковыми ключами (Export::jsonassockeynstr) и точные
-   символьные числа (Export::jsonstrictencoding), оставляя файл
-   пустым; файл используется Run.wl для env/qc/metrics/repro.json и
-   будет использоваться Perf.wl (в ветви C-3 — для association.json и
-   biclusters.json).
+   Тетрадное выражение записывается как System`Notebook, а публичная
+   функция построения тетради называется ReportNotebook.
+   ExportJSON[data, path] рекурсивно приводит ключи ассоциаций к строкам,
+   а числовые листья к машинным вещественным с восстановлением целых.
+   Функция используется Run.wl для env/qc/metrics/repro.json, Perf.wl для
+   perf.json, а в ветви C-3 для association.json и biclusters.json.
    Описательная ветвь C-3 (ассоциативные правила и бикластеры, в
    метрики прогноза не входит): AssociationTable[state, outdir] пишет
    таблицу правил association_rules (Markdown и CSV; в Markdown
@@ -136,11 +127,8 @@ m8table[name_, header_, rows_, outdir_] :=
      CharacterEncoding -> "UTF-8"];
     {md, csv}];
 
-(* компактное свидетельство записи LT: Short elирует только при
-   рендеринге в OutputForm (InputForm оставляет обертку Short[...]
-   невычисленной — факт первого GREEN-прогона); из строки удаляются
-   вертикальные черты и стрелки правил " -> " (заменяются на "=" —
-   MD-таблицы обязаны быть свободны от "->" по утверждению M8-02) *)
+(* Компактное свидетельство записи LT в OutputForm. Вертикальные черты
+   заменяются на "/", стрелки правил " -> " на "=" для Markdown-таблицы. *)
 m8witness[ev_Association] :=
    StringRiffle[StringSplit[
      StringReplace[ToString[Short[ev, 2], OutputForm],
@@ -253,19 +241,15 @@ Figures[state_Association, outdir_] := Quiet[Module[{raw, testIdx, testRows, dat
     arma = state["Models"]["ARMA"]["Forecast"];
     armaDates = dates[[;; Length[arma]]];
     testYears = MinMax[testRows[[All, 1, 1]]];
-    (* факт WL 15.0.1: ConfusionMatrix несет лишний нулевой столбец
-       (число классов + 1; для K2 матрица 3x4 — проверено в прогоне
-       оркестратором), он срезается Most *)
+    (* ConfusionMatrix в WL 15.0.1 содержит дополнительный нулевой
+       столбец, который удаляется через Most. *)
     cm1 = Most /@ ClassifierMeasurements[state["Models"]["K1"],
        Thread[tp["Vecs"] -> acts], "ConfusionMatrix"];
     labels2 = Atl`M6`ActivityClass[#[["ace"]], state["Models"]["K2"]["Thresholds"]] & /@ rowsF;
     cm2 = Most /@ ClassifierMeasurements[state["Models"]["K2"]["Model"],
        Thread[tp["Vecs"] -> labels2], "ConfusionMatrix"];
-    (* порядок строк матрицы ошибок задает классификатор — подписи
-       осей берутся из его Classes; свойства "ClassLabels" у
-       ClassifierMeasurements в WL 15.0.1 нет (::elmntav); совпадение
-       порядка со строками матрицы проверено пробником на реальных
-       данных (суммы строк = численности классов в порядке Classes) *)
+    (* Подписи осей матрицы ошибок берутся из Classes классификатора.
+       Суммы строк матрицы соответствуют численности классов в этом порядке. *)
     cls1 = Information[state["Models"]["K1"], "Classes"];
     cls2 = Information[state["Models"]["K2"]["Model"], "Classes"];
     tk1 = Table[{j, ToString[cls1[[j]]]}, {j, Length[cls1]}];
@@ -277,9 +261,8 @@ Figures[state_Association, outdir_] := Quiet[Module[{raw, testIdx, testRows, dat
     clusterIDs = Union[kLabels];
     profiles = Table[Mean[Pick[yearsMat, kLabels, c]], {c, clusterIDs}];
     wf = state["WalkForward"];
-    (* 3.1: три линии и точки ARMA; легенда — через Legended вокруг
-       Show, потому что Show опцию PlotLegends отбрасывает (факт
-       прогона: PNG без легенды) *)
+    (* 3.1: три линии и точки ARMA. Legended добавляет легенду поверх
+       Show, который не принимает опцию PlotLegends. *)
     g1 = Legended[
       Show[
        DateListPlot[{Thread[{dates, yAce}], Thread[{dates, pred}],
@@ -454,11 +437,9 @@ Tables[state_Association, outdir_] :=
          m8wfRow[ToString[i] <> " (" <> ToString[w["TrainEnd"] + 1] <>
            "–" <> ToString[w["TestEnd"]] <> ")", w["Metrics"]]], {i, 3}],
        {m8wfRow["Mean", wf["Mean"]], m8wfRow["SD", wf["SD"]]}], outdir];
-    (* 3.9: воспроизводимость из wl/out/repro.json (запуск из корня
-       проекта); RawJSON обязателен: Import "JSON" в WL 15.0.1 дает
-       список правил, и r["Runs"] остался бы невычисленным (факт
-       поломки таблицы 3.9); без файла — второй прогон
-       не выполнялся *)
+    (* 3.9: воспроизводимость из wl/out/repro.json. Формат RawJSON
+       возвращает ассоциации со строковыми ключами. При отсутствии файла
+       таблица сообщает, что второй прогон не выполнялся. *)
     reproPath = FileNameJoin[{Directory[], "wl", "out", "repro.json"}];
     t7 = m8table["3.9_reproducibility", {"Показатель", "Значение"},
       If[FileExistsQ[reproPath],
@@ -522,10 +503,7 @@ ReportNotebook[state_Association, path_String] :=
   PlotLabel -> \"Средние профили кластеров, k = \" <> ToString[k],
   AxesLabel -> {\"Месяц\", \"ACE\"}],
  {{k, atlData[\"ElbowK\"], \"Число кластеров\"}, 2, 8, 1}]";
-    (* System`Notebook обязательно квалифицированно: контекст пакета
-       стоит раньше System` в $ContextPath, и голое Notebook здесь
-       разрешалось бы в Atl`M8`Notebook — рекурсивный вызов вместо
-       тетради (факт прогона 04.12.2026) *)
+    (* Тетрадь создается через System`Notebook *)
     nb = System`Notebook[{
       Cell["Циклоническая активность Северной Атлантики: интерактивный отчет", "Title"],
       Cell["Интерактивный отчет по анализу циклонической активности Северной Атлантики (1851–2022). Данные встроены в ячейку atlData, поэтому после выполнения ячеек (Evaluation → Evaluate Notebook) notebook работает автономно, без загрузки пакетов и файлов. Первый ползунок выбирает год и показывает месячные значения ACE и, для тестовых лет, прогноз регрессии МНК; второй выбирает число кластеров и показывает средние месячные профили кластеров.", "Text"],
@@ -622,14 +600,9 @@ PerfMeasure::slope =
 PerfMeasure::opfailed =
    "Операция `1` вернула $Failed или Failure при пробном вызове; хронометраж недействителен.";
 
-(* PerfMeasure: логика хронометража переехала
-   сюда из скрипта Perf.wl, чтобы тестировать ее пробником. Прежний
-   скрипт присваивал perfTime[op][inp["n"]] по
-   Module-переменной, а поиск шел по целым из sizes — ключи
-   рассинхронизировались (Missing["KeyAbsent"]), LinearModelFit
-   получал Missing (::desmat), perf.json оставался пустым. Здесь ключи
-   Time — целые из sizes по построению Association@Table, без
-   присваиваний assoc[k] = ... по цепочке Part *)
+(* PerfMeasure: ключи Time совпадают с целыми значениями sizes благодаря
+   построению Association@Table. Для каждой операции вычисляются средние
+   времена и наклон в логарифмических координатах. *)
 PerfMeasure[sizes_List, repeats_Integer] :=
    Module[{full, inputs, perfTime, perfSlope, bad},
     full = Atl`M3`Preprocess[
@@ -653,13 +626,9 @@ PerfMeasure[sizes_List, repeats_Integer] :=
          <|n -> <|"pre" -> pre, "boundary" -> boundary,
             "feat" -> feat, "mat" -> mat, "csv" -> tmp|>|>]],
        {n, sizes}];
-    (* пробный вызов каждой операции на наименьшем n вне замера (раньше
-   аварийный выход из вложенного блока не прерывал функцию: подметание CSV
-   шло уже после удаления файлов, замер продолжался на них же и
-   функция возвращала обычный результат с кодом 0). Теперь
-   плохие операции собираются выборкой, затем единая ветка:
-   сообщения, подметание временных CSV и аварийный выход из
-   внешнего блока — зеркально проверке наклонов *)
+    (* Пробный вызов каждой операции на наименьшем n выполняется вне замера.
+       При отказе операции выдается сообщение, временные CSV удаляются,
+       а функция возвращает $Failed. *)
     bad = Select[Keys[m8perfNames], Function[op,
        Module[{r = m8perfCall[op, inputs[Min[sizes]]][]},
         r === $Failed || MatchQ[r, _Failure]]]];
@@ -671,11 +640,7 @@ PerfMeasure[sizes_List, repeats_Integer] :=
     perfTime = Association@Table[
        op -> Association@Table[
          With[{f = m8perfCall[op, inputs[n]]},
-          (* AbsoluteTiming[f[]] - вызов операции; раньше
-             стояло AbsoluteTiming[f] - измерялось «вычисление имени»
-             чистой функции, то есть наносекунды шума таймера, а сама
-             операция не выполнялась вовсе (все 24 времени perf.json
-             3e-8..1.7e-6 с, наклоны бессмысленны) *)
+          (* AbsoluteTiming[f[]] измеряет полный вызов операции *)
           n -> Mean[Table[
              (SeedRandom[Atl`M1`Seed]; AbsoluteTiming[f[]][[1]]),
              {repeats}]]],

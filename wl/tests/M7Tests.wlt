@@ -1,6 +1,6 @@
-(* M7Tests.wlt :: тесты модуля Atl`M7` (метрики, walk-forward,
-   воспроизводимость). Запуск из корня проекта:
-   python aitool/wlt_probe.py wl/tests/M7Tests.wlt --timeout 300 *)
+(* M7Tests.wlt :: тесты метрик, walk-forward оценки и воспроизводимости.
+   Запуск из корня проекта:
+   TestReport["wl/tests/M7Tests.wlt", TimeConstraint -> 20] *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -21,9 +21,8 @@ m7Loaded = AllTrue[{Atl`M7`Evaluate, Atl`M7`WalkForward,
     Atl`M7`MetricsDiff, Atl`M7`ReproducibilityCheck},
    DownValues[#] =!= {} &];
 
-(* Фикстуры на реальных данных: состояние, один прогон Evaluate и один
-   WalkForward считаются один раз на файл, каждая - под флагом;
-   в RED вместо них Missing["RED"] *)
+(* Состояние, один прогон Evaluate и один WalkForward на реальных данных
+   вычисляются один раз на файл при загруженном модуле M7. *)
 m7DataFile = FileNameJoin[{Directory[], "atlantic_ace.csv"}];
 m7State = If[m7Loaded,
    Atl`M4`Normalize[Atl`M4`Features[Atl`M4`Split[
@@ -72,8 +71,8 @@ m7AllKeys = Join[m7NumKeys, {"ARMA.Model", "Cluster.Penalty",
 m7WfKeys = {"K1.Accuracy", "K2.MacroF1", "Predict.RMSE", "ANN.RMSE",
    "ARMA.RMSE", "SeasonalNaive.RMSE", "Climatology.RMSE"};
 
-(* M7-01: в Metrics из Evaluate присутствуют все ключи метрик (кроме
-   Friedman), числовые ключи - числа, N.Test = 624; в RED ветка If дает False *)
+(* M7-01: в Metrics из Evaluate присутствуют все ключи метрик, кроме
+   Friedman. Числовые ключи содержат числа, N.Test равно 624. *)
 VerificationTest[
   If[! m7Loaded, False,
    Module[{m = m7Eval["Metrics"]},
@@ -148,8 +147,7 @@ VerificationTest[
    сравнение верхнего уровня было бы слепо к значениям): (1) одинаковые
    вложенные ассоциации, (2) отличие 0.5 в числе внутри вложенной
    ассоциации, (3) разные наборы ключей на вложенном уровне, (4) отличная
-   строка ARMA.Model; MaxAbsDiff - машинный вещественный или Infinity,
-   в RED MetricsDiff не вычисляется, TrueQ дает False *)
+   строка ARMA.Model; MaxAbsDiff - машинное вещественное число или Infinity. *)
 VerificationTest[
   Module[{d = <|"Metrics" -> <|"A" -> 1.0, "B" -> <|"C" -> 2|>|>,
       "Model" -> "AR(2)"|>,
@@ -170,9 +168,8 @@ VerificationTest[
   True,
   TestID -> "M7-06 MetricsDiff"];
 
-(* M7-07: крючок под критерий Фридмана - ключ Friedman есть ровно тогда, когда определен
-   Atl`Friedman`Test; под флагом, как остальные тесты на Evaluate: в RED
-   KeyExistsQ на Missing["RED"] дает сообщение и вакуумный MessagesFailure *)
+(* M7-07: ключ Friedman присутствует ровно тогда, когда определен
+   Atl`Friedman`Test. Проверка выполняется при загруженном модуле M7. *)
 VerificationTest[
   If[! m7Loaded, False,
    KeyExistsQ[m7Eval, "Friedman"] === (DownValues[Atl`Friedman`Test] =!= {})],

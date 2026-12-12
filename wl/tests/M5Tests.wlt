@@ -1,49 +1,19 @@
-(* M5Tests.wlt :: тесты модуля Atl`M5` - протокол контроля утечки LT-01...LT-08
-   (Atl`M5`RunLT) и экспорт протокола (Atl`M5`ExportLT).
-   До реализации модуля все тесты обязаны падать (Get::noopen на
-   M5Leakage.wl, невычисленные символы Atl`M5`); тестов, проходящих без М5,
-   быть не должно, поэтому тесты модуля идут через выход Atl`M5`RunLT
-   (протокол) или Atl`M5`ExportLT (экспорт протокола в JSON:
-   M5-16, M5-17, M5-18).
-   Запуск через TestReport из корня проекта (свежее ядро, cwd = корень проекта).
-   Глобальные переменные имеют префикс m5*, потому что TestReport исполняет все
-   .wlt в одном ядре; каждый тест несет TestID, чтобы сбои были адресуемыми при
-   прогоне каталога.
-   Кириллица в строковых литералах .wlt запрещена: слова русских текстов
-   ::usage и ::message задаются кодовыми точками через FromCharacterCode;
-   пакеты грузятся с CharacterEncoding -> "UTF-8".
-   Факты WL 15.0.1: EventSeries не экстраполирует (вне области Missing), а
-   TimeSeries вне области держит последнее значение - эта подмена использована
-   в тесте утечки LT-05; VerificationTest сравнивает строго (как SameQ), любые
-   допуски оформляются булевыми выражениями внутри теста.
-   RED-безопасность: при отсутствии M5Leakage.wl
-   флаг m5Ready равен False, тела всех тестов не вычисляются, и Actual
-   остается сентинелом Missing["NotAvailable"], который заведомо отличается
-   от любого ожидаемого значения; в RED нет ни сообщений внутри тестов,
-   ни обращений к файловой системе, и дерево вычислений остается компактным.
-   Файл с синтаксической ошибкой Get возвращает Null, а не $Failed, и не
-   выполняет EndPackage[], поэтому m5Ready проверяет контекст Atl`M5` в
-   $ContextPath и непустые DownValues публичных функций, а не только Get.
-   Семантика LT-03/LT-08: канонические признаки f
-   пересобираются из исходного Raw через Atl`M4`Features; LT-03 - инвариант
-   реализации M4 (пересборка f2 по возмущенному Raw против канонических f,
-   сдвиги ace + 10^6 и hd + 2*10^6) и действенность возмущения, LT-08 -
-   белый список предикторов и совпадение state с каноническими признаками
-   (сравнение с f, включая цели); RowsTested - общие контрольные строки. *)
+(* M5Tests.wlt :: тесты протокола контроля утечки LT-01...LT-08
+   (Atl`M5`RunLT) и экспорта протокола (Atl`M5`ExportLT).
+   Запуск из корня проекта:
+   TestReport["wl/tests/M5Tests.wlt", TimeConstraint -> 20]
+   Глобальные переменные имеют префикс m5*, каждый тест несет TestID.
+   Пакеты загружаются с CharacterEncoding -> "UTF-8".
+   LT-03 и LT-08 сравнивают признаки, пересобранные из Raw через
+   Atl`M4`Features, с каноническими признаками состояния. *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M3Preprocess.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M4Split.wl"}], CharacterEncoding -> "UTF-8"];
-(* Пятый Get защищен: несуществующий файл дает Get::noopen и возвращает
-   $Failed; файл с синтаксической ошибкой дает Null и не выполняет
-   EndPackage[] (BeginPackage уже добавляет контекст в $Packages), поэтому
-   результат Get сам по себе ненадежен. Признак полной загрузки - контекст
-   Atl`M5` в $ContextPath (его ставит только EndPackage[]) плюс непустые
-   DownValues обоих публичных функций. Флаг m5Ready отключает
-   вычисление тел тестов в RED, чтобы state не попадал в невычисленные
-   выражения и сообщения; конъюнкты упорядочены так, что при False левой
-   части правые не вычисляются и пустые символы не создаются. *)
+(* Полная загрузка M5 проверяется по контексту Atl`M5` в $ContextPath
+   и непустым DownValues публичных функций. Флаг m5Ready управляет
+   вычислением тестов и построением фикстур. *)
 m5Loaded = Get[FileNameJoin[{Directory[], "wl", "M5Leakage.wl"}], CharacterEncoding -> "UTF-8"];
 m5Ready = TrueQ[m5Loaded =!= $Failed && MemberQ[$ContextPath, "Atl`M5`"] && Length[DownValues[Atl`M5`RunLT]] > 0 && Length[DownValues[Atl`M5`ExportLT]] > 0];
 
@@ -72,13 +42,9 @@ m5LTReal = Module[{r = If[m5Ready, Atl`M5`RunLT[m5Real], Missing["NotAvailable"]
 (* строки набора Features как простой список ассоциаций *)
 m5FeatRows[st_] := Normal[st["Features"]];
 
-(* Каждый первый аргумент VerificationTest обернут If[! m5Ready, сентинел,
-   тело]: If не вычисляет ветку тела, пока m5Ready не True, поэтому в RED
-   тело остается невычисленным и Actual есть сентинел - ConstantArray[
-   Missing["NotAvailable"], n] для списочного ожидания длины n и
-   Missing["NotAvailable"] для скалярного. Замена на ConstantArray[False, n]
-   запрещена: в ожиданиях тестов утечек/мутаций есть False (например
-   {False, {"hd"}}), и такая замена дала бы вакуумный Success в RED. *)
+(* Первый аргумент каждого VerificationTest возвращает компактное значение:
+   Missing["NotAvailable"] для скалярного результата либо список таких
+   значений для векторного. Вычисление тела управляется флагом m5Ready. *)
 
 (* Группа A: LT-05 - экстраполяция ts[t] вне области выявляется и запрещается:
    EventSeries отвечает Missing за последней датой и до первой, внутри области
@@ -453,9 +419,8 @@ VerificationTest[
   False,
   TestID -> "M5-15 LT-07 swapped split mutation"];
 
-(* Группа F: экспорт протокола - путь во временной папке, файл удаляется в
-   конце каждого теста; удаление защищено FileExistsQ, чтобы в RED-прогоне
-   (Export не выполнен, файла нет) не было посторонних сообщений. *)
+(* Группа F: экспорт протокола во временную папку. Файл удаляется в конце
+   каждого теста, удаление защищено FileExistsQ. *)
 VerificationTest[
   If[! m5Ready, ConstantArray[Missing["NotAvailable"], 4],
   Module[{path = FileNameJoin[{$TemporaryDirectory, "m5-lt-test.json"}],

@@ -1,7 +1,7 @@
-(* M6ClusterTests.wlt :: тесты модуля Atl`M6` (кластеризация лет
-   методом k-средних, функция штрафа, локоть, серия seed-прогонов - см.
-   ::usage ClusterYears в wl/M6Models.wl). Запуск из корня проекта:
-   python aitool/wlt_probe.py wl/tests/M6ClusterTests.wlt --timeout 180 *)
+(* M6ClusterTests.wlt :: тесты кластеризации лет методом k-средних,
+   функции штрафа, метода локтя и серии seed-прогонов.
+   Запуск из корня проекта:
+   TestReport["wl/tests/M6ClusterTests.wlt", TimeConstraint -> 20] *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -14,9 +14,8 @@ Get[FileNameJoin[{Directory[], "wl", "M6Models.wl"}], CharacterEncoding -> "UTF-
    по Names дала бы ложный True *)
 m6kLoaded = DownValues[Atl`M6`ClusterYears] =!= {};
 
-(* Фикстуры на реальных данных: состояние после M3 достаточно (метод
-   описательный, ClusterYears читает только ключ Raw); считаются один
-   раз под флагом, в RED вместо них Missing["RED"] *)
+(* ClusterYears читает только ключ Raw состояния после M3.
+   Фикстуры реальных данных строятся один раз при загруженном пакете. *)
 m6kDataFile = FileNameJoin[{Directory[], "atlantic_ace.csv"}];
 m6kState = If[m6kLoaded,
    Atl`M3`Preprocess[Atl`M2`Load[m6kDataFile]],
@@ -39,8 +38,7 @@ m6kSyn = <|"Raw" -> Flatten[Table[
    у k-средних произвольна, поэтому разбиение сравнивается с каноническим
    без перенумерации - по матрицам со-кластерности Outer[Equal, ...]
    (нормализация Ordering[Ordering[...]] для повторных меток дает числа
-   с пропусками 1, 3, 5 и канону не равна даже при совпадении разбиений);
-   в RED функция не вычисляется, сравнения дают False *)
+   с пропусками 1, 3, 5 и канону не равна даже при совпадении разбиений) *)
 VerificationTest[
   Module[{r, labels, canon},
     r = Atl`M6`ClusterYears[m6kSyn, {3}, 1];
@@ -51,9 +49,8 @@ VerificationTest[
   True,
   TestID -> "M6K-01 Three separable profiles give three clusters"];
 
-(* M6K-02: воспроизводимость серии seed - два вызова с одинаковыми
-   аргументами дают === одинаковый результат целиком; в RED ветка If
-   возвращает False *)
+(* M6K-02: два вызова серии seed с одинаковыми аргументами дают
+   одинаковый результат при строгом сравнении ===. *)
 VerificationTest[
   If[! m6kLoaded, False,
    TrueQ[Atl`M6`ClusterYears[m6kState, {3}, 2] ===
@@ -66,8 +63,7 @@ VerificationTest[
    значениями, Жаккар в диапазоне 0..1, штраф положителен, локоть в
    диапазоне 2..8; хотя бы одна пара прогонов дает несовпадающие
    разбиения (Жаккар < 1) - иначе серия seed вырождена, без явного
-   RandomSeeding KMeans детерминирован и тест проходил бы молча;
-   в RED ветка If возвращает False *)
+   RandomSeeding KMeans детерминирован и тест проходил бы молча *)
 VerificationTest[
   If[! m6kLoaded, False,
    Module[{ks},
@@ -87,8 +83,7 @@ VerificationTest[
 (* M6K-04: средний штраф не возрастает с ростом k; выборка всех Mean -
    через Part (assoc[All, ...] скобочным вызовом дает Missing[KeyAbsent]);
    монотонность среднего штрафа по k - эмпирическое свойство этих данных
-   и серии seed, а не гарантия алгоритма k-средних; в RED ветка If
-   возвращает False *)
+   и серии seed, а не гарантия алгоритма k-средних *)
 VerificationTest[
   If[! m6kLoaded, False,
    TrueQ[OrderedQ[-m6kReal["Penalty"][[All, "Mean"]]]]],

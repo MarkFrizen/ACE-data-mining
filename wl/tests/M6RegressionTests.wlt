@@ -1,7 +1,7 @@
-(* M6RegressionTests.wlt :: тесты модуля Atl`M6` (регрессия,
-   ИНС, прогноз ARMA, базовые модели, метрики - см. ::usage в
-   wl/M6Models.wl). Запуск из корня проекта:
-   python aitool/wlt_probe.py wl/tests/M6RegressionTests.wlt --timeout 180 *)
+(* M6RegressionTests.wlt :: тесты регрессии, нейросетевой модели,
+   прогноза ARMA, базовых моделей и метрик модуля Atl`M6`.
+   Запуск из корня проекта:
+   TestReport["wl/tests/M6RegressionTests.wlt", TimeConstraint -> 20] *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -21,8 +21,8 @@ m6rLoaded = AllTrue[{Atl`M6`RegressionPredict, Atl`M6`NeuralPredict,
     Atl`M6`ForecastARMA, Atl`M6`Baselines, Atl`M6`ErrorMetrics},
    DownValues[#] =!= {} &];
 
-(* Фикстуры на реальных данных: состояние и модели считаются один раз на
-   файл, каждая - под флагом; в RED вместо них Missing["RED"] *)
+(* Состояние и модели на реальных данных строятся один раз на файл
+   при загруженных функциях модуля M6. *)
 m6rDataFile = FileNameJoin[{Directory[], "atlantic_ace.csv"}];
 m6rState = If[m6rLoaded,
    Atl`M4`Normalize[Atl`M4`Features[Atl`M4`Split[
@@ -64,10 +64,8 @@ m6rSyn48 = Atl`M4`Split[<|"Raw" -> Table[
      {{2020 + Quotient[k - 1, 12], Mod[k - 1, 12] + 1, 1}, m6rAce48[[k]], 0},
      {k, 48}]|>, 2022];
 
-(* M6R-01: тождество метрик на контрольном ряде - RMSE из ErrorMetrics
-   совпадает с Sqrt["MeanSquare"], MAE - с "MeanDeviation"
-   PredictorMeasurements на одних и тех же прогнозах; по одному свойству
-   на вызов; в RED Atl`M6`ErrorMetrics не вычисляется, TrueQ дает False *)
+(* M6R-01: RMSE из ErrorMetrics совпадает с Sqrt["MeanSquare"], а MAE
+   с "MeanDeviation" PredictorMeasurements на одних и тех же прогнозах. *)
 VerificationTest[
   Module[{p, x, yTrue, pmMs, pmMd, m},
     p = Predict[Thread[Range[30] -> Range[30]^2]];
@@ -81,9 +79,8 @@ VerificationTest[
   True,
   TestID -> "M6R-01 ErrorMetrics identity with PredictorMeasurements"];
 
-(* M6R-02: ForecastARMA на синтетическом 60-месячном state: длина
-   прогноза 12, все значения числовые, три ключа на месте, "Model" -
-   одна из пяти фамилий; в RED ветка If возвращает False *)
+(* M6R-02: ForecastARMA на синтетическом 60-месячном state возвращает
+   12 числовых значений, три обязательных ключа и одну из пяти фамилий моделей. *)
 VerificationTest[
   If[! m6rLoaded, False,
    Module[{f},
@@ -96,8 +93,7 @@ VerificationTest[
   TestID -> "M6R-02 ForecastARMA h=12 on control series"];
 
 (* M6R-03: Baselines на синтетическом 48-месячном state со значениями,
-   проверенными вручную (см. комментарий к S48); сравнение через ==,
-   чтобы проходили и точные, и машинные числа; в RED TrueQ дает False *)
+   проверенными вручную. Сравнение через == допускает точные и машинные числа. *)
 VerificationTest[
   Module[{b, sn, cl},
     b = Atl`M6`Baselines[m6rSyn48];

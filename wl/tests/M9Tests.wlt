@@ -1,13 +1,8 @@
-(* M9Tests.wlt :: тесты модуля Atl`M9` (ассоциативные правила на
-   транзакционном представлении, см. ::usage в wl/M9Association.wl и
-   дизайн .agentdocs/c3-methods-design.md, разделы 1 и 4.1).
-   Запуск из корня проекта:
-   python aitool/wlt_probe.py wl/tests/M9Tests.wlt --timeout 180
-   RED-безопасность - по правилу 12a AGENTS.md и образцу
-   wl/tests/M6ClusterTests.wlt: флаг готовности по DownValues, фикстуры
-   реальных данных считаются один раз под флагом (в RED - Missing["RED"]),
-   первый аргумент каждого VerificationTest мал в любом состоянии,
-   сравнения через TrueQ и ===. *)
+(* M9Tests.wlt :: тесты поиска ассоциативных правил на транзакционном
+   представлении данных. Запуск из корня проекта:
+   TestReport["wl/tests/M9Tests.wlt", TimeConstraint -> 20]
+   Фикстуры реальных данных строятся один раз, сравнения выполняются
+   через TrueQ и ===. *)
 
 Get[FileNameJoin[{Directory[], "wl", "M1Environment.wl"}], CharacterEncoding -> "UTF-8"];
 Get[FileNameJoin[{Directory[], "wl", "M2Load.wl"}], CharacterEncoding -> "UTF-8"];
@@ -20,16 +15,15 @@ Get[FileNameJoin[{Directory[], "wl", "M9Association.wl"}], CharacterEncoding -> 
    по Names дала бы ложный True *)
 m9Loaded = DownValues[Atl`M9`Transactions] =!= {};
 
-(* Фикстуры на реальных данных: состояние после M4 (нужны ключи Features
-   и Split; Train - год <= 1970 по умолчанию Atl`M4`Split); считаются
-   один раз под флагом, в RED вместо них Missing["RED"] *)
+(* Для фикстур реальных данных используется состояние после M4 с ключами
+   Features и Split. Граница train по умолчанию равна 1970 году. *)
 m9DataFile = FileNameJoin[{Directory[], "atlantic_ace.csv"}];
 m9State = If[m9Loaded,
    Atl`M4`Features[Atl`M4`Split[Atl`M3`Preprocess[Atl`M2`Load[m9DataFile]]]],
    Missing["RED"]];
 m9Real = If[m9Loaded, Atl`M9`AssociationStudy[m9State], Missing["RED"]];
 
-(* M9-01, фикстура дизайн-дока 4.1: 8 транзакций вручную. Ручной счет
+(* M9-01: контрольная фикстура из 8 транзакций. Ручной счет
    правила {m07} -> act при n = 8: поддержка act 4/8 = 1/2, поддержка
    {m07} 6/8 = 3/4, поддержка правила 4/8 = 1/2,
    Confidence = (1/2)/(3/4) = 2/3, Lift = (2/3)/(1/2) = 4/3 *)
@@ -38,9 +32,8 @@ m9T01 = {{"m01", "m07", "act"}, {"m02", "m07", "act"}, {"m03", "m07", "act"},
    {"m09"}};
 
 (* M9-01: правило {m07} -> act присутствует с точными рациональными
-   метриками; у всех правил Consequent === {"act"} и Lift > 1; список
-   отсортирован по убыванию Lift. В RED MineRules не вычисляется,
-   ветка If возвращает False *)
+   метриками. У всех правил Consequent === {"act"} и Lift > 1,
+   список отсортирован по убыванию Lift. *)
 VerificationTest[
   Module[{rules, target},
     rules = Atl`M9`MineRules[m9T01, 0.05, 0.6];
@@ -90,8 +83,7 @@ VerificationTest[
   TestID -> "M9-02 Thresholds use train rows only"];
 
 (* M9-03: два вызова AssociationStudy на синтетическом состоянии дают
-   === одинаковый результат; гвард AssociationQ не дает RED-прогону
-   пройти молча - два невычисленных символьных выражения === равны *)
+   одинаковую ассоциацию при строгом сравнении ===. *)
 VerificationTest[
   If[! m9Loaded, False,
    Module[{r1, r2},
@@ -142,9 +134,7 @@ VerificationTest[
    = 6/10, support правила = 4/10 = 2/5. При minSupport = 1/2,
    minConfidence = 0.6: Confidence = (2/5)/(3/5) = 2/3 >= 0.6,
    Lift = (2/3)/(2/5) = 5/3 > 1, но Support правила 2/5 < 1/2 - по
-   контракту правил быть не должно, ожидаемый результат {}. Черновик
-   фильтр поддержки правила не проверяет - до фикса тест обязан
-   быть RED *)
+   контракту правил быть не должно, ожидаемый результат {}. *)
 m9T06 = Join[
    ConstantArray[{"a", "c", "act"}, 4],
    ConstantArray[{"a", "c"}, 2],

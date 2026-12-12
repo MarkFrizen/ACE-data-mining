@@ -4,6 +4,10 @@
    "LT" (протокол Atl`M5`RunLT) и "WalkForward" (Atl`M7`WalkForward);
    обученные модели читаются из state["Models"], плоские метрики — из
    state["Metrics"].
+   Функции описательной ветви C-3 (AssociationTable, BiclusterTable,
+   BiclusterPlot) читают дополнительно ключи "Association" (результат
+   Atl`M9`AssociationStudy) и "Biclusters" (ассоциация Delta, MaxCount,
+   MinRows, MinCols, Biclusters; каждый бикластер несет флаг Degenerate).
    Figures[state, outdir] строит шесть рисунков 3.1–3.6 в PNG и SVG
    (12 файлов с фиксированными именами); Tables[state, outdir] — семь
    таблиц 3.1–3.6 и 3.9 в Markdown и CSV (14 файлов); ReportNotebook[
@@ -22,7 +26,19 @@
    нестроковыми ключами (Export::jsonassockeynstr) и точные
    символьные числа (Export::jsonstrictencoding), оставляя файл
    пустым; файл используется Run.wl для env/qc/metrics/repro.json и
-   будет использоваться Perf.wl.
+   будет использоваться Perf.wl (в ветви C-3 — для association.json и
+   biclusters.json).
+   Описательная ветвь C-3 (ассоциативные правила и бикластеры, в
+   метрики прогноза не входит): AssociationTable[state, outdir] пишет
+   таблицу правил association_rules (Markdown и CSV; в Markdown
+   Support, Confidence и Lift — фиксированной формой с четырьмя
+   знаками после точки), BiclusterTable[state, outdir] — таблицу
+   бикластеров biclusters (Markdown и CSV; число лет, месяцы, MSR с
+   тремя знаками, объем, флаг «Вырожден»), BiclusterPlot[state,
+   outdir] — рисунок главного бикластера bicluster_main (PNG и SVG,
+   матрица год x месяц). В Run.wl эти файлы пишутся в wl/out. При
+   отсутствии нужного ключа состояния функция возвращает $Failed с
+   сообщением вида AssociationTable::nokey.
    Представление входа моделей: K1, K2["Model"]
    и Predict обучены на НЕнормализованных признаках — им подаются
    векторы из Features (test-строки по Split Test, столбцы по
@@ -54,6 +70,12 @@ Atl`M8`PerfPlot::usage = "PerfPlot[perf, outdir] строит дважды ло�
 Atl`M8`PerfTable::usage = "PerfTable[perf, outdir] записывает таблицу 3.7_perf хронометража (по одной строке на пару операция–n: русское название операции, n, среднее время в миллисекундах, показатель степени α) в каталог outdir в форматах Markdown и CSV; в MD время печатается фиксированной формой с тремя знаками после точки, в CSV — то же число машинным вещественным без обертки, целые сохраняются. Возвращает список из 2 путей созданных файлов.";
 
 Atl`M8`PerfMeasure::usage = "PerfMeasure[sizes, repeats] хронометрирует шесть операций конвейера (load, aggregate, features, kmeans, classify, predict) на хронологических префиксах n из списка sizes целых: строит входы (префикс Raw полного конвейера M2–M3, граница — год строки Floor[0.7 n], признаки Split->Features->Normalize, матрица лет Partition[ace, 12] из машинных Real, временный CSV префикса в $TemporaryDirectory с заголовком исходного файла), выполняет repeats повторов каждой операции — каждый с SeedRandom[Atl`M1`Seed] и AbsoluteTiming[…][[1]] — и усредняет. Каждая операция перед замером выполняется один раз пробно на наименьшем n: если результат $Failed или Failure, печатается PerfMeasure::opfailed и возвращается $Failed. Возвращает <|Sizes, Repeats, Time, Slope|>: Time[op] — ассоциация с целочисленными ключами n из sizes и средними временами, Slope[op] — наклон лог-лог аппроксимации LinearModelFit (log t = a + α log n). Если какой-то наклон не числовой, печатается PerfMeasure::slope для каждой такой операции и возвращается $Failed. Временные CSV (имена содержат $ProcessID) удаляются в конце; возвращает perf, пригодные для PerfPlot, PerfTable и ExportJSON.";
+
+Atl`M8`AssociationTable::usage = "AssociationTable[state, outdir] записывает таблицу ассоциативных правил описательной ветви C-3 по ключу Association состояния state (результат Atl`M9`AssociationStudy) в каталог outdir в форматах Markdown и CSV: association_rules.md и association_rules.csv с колонками «№», «Антецедент», «Консеквент», «Support», «Confidence», «Lift». Строки — все правила в порядке модуля M9 (по убыванию Lift); антецедент и консеквент — списки имен элементов, в ячейку идут через запятую. В Markdown Support, Confidence и Lift печатаются фиксированной формой с четырьмя знаками после точки, в CSV — машинными вещественными без обертки, номер правила остается целым. Каталог outdir не создается, файлы перезаписываются. При отсутствии ключа Association возвращается $Failed с сообщением AssociationTable::nokey. Возвращает список из 2 путей созданных файлов.";
+
+Atl`M8`BiclusterTable::usage = "BiclusterTable[state, outdir] записывает таблицу бикластеров описательной ветви C-3 по ключу Biclusters состояния state (ассоциация с ключами Delta, MaxCount, MinRows, MinCols, Biclusters, как в Run.wl) в каталог outdir в форматах Markdown и CSV: biclusters.md и biclusters.csv с колонками «№», «Лет», «Месяцы», «MSR», «Объём», «Вырожден». «Лет» — число лет бикластера (полные списки годов остаются в biclusters.json), «Месяцы» — номера месяцев через запятую, «Вырожден» — флаг Degenerate бикластера (в Markdown «да»/«нет», в CSV True/False). В Markdown MSR печатается фиксированной формой с тремя знаками после точки, в CSV — машинным вещественным без обертки. Строки — все бикластеры в порядке модуля M10. Каталог outdir не создается, файлы перезаписываются. При отсутствии ключа Biclusters возвращается $Failed с сообщением BiclusterTable::nokey. Возвращает список из 2 путей созданных файлов.";
+
+Atl`M8`BiclusterPlot::usage = "BiclusterPlot[state, outdir] строит по состоянию state рисунок главного бикластера (первый, самый крупный элемент списка Biclusters): подматрица год x месяц матрицы Atl`M10`YearMatrix[state], ограниченная годами и месяцами бикластера (номера годов переводятся в номера строк по порядку лет ключа Raw), и записывает рисунок bicluster_main в каталог outdir в форматах PNG и SVG. Подписи русские: заголовок с числом лет, числом месяцев и MSR главного бикластера, по осям — «Год» (метки лет с шагом около десяти) и «Месяц» (номера месяцев бикластера). Стохастики нет. Каталог outdir не создается, файлы перезаписываются. При отсутствии ключа Biclusters или Raw возвращается $Failed с сообщением BiclusterPlot::nokey. Возвращает список из 2 путей созданных файлов.";
 
 Begin["`Private`"];
 
@@ -672,6 +694,126 @@ PerfMeasure[sizes_List, repeats_Integer] :=
      Return[$Failed, Module]];
     <|"Sizes" -> sizes, "Repeats" -> repeats, "Time" -> perfTime,
       "Slope" -> perfSlope|>];
+
+(* --- ассоциативные правила и бикластеры (описательная ветвь C-3) --- *)
+
+(* сообщения-гарды: в состоянии нет нужного ключа — например, таблицу
+   запросили для состояния без ветви C-3 *)
+Atl`M8`AssociationTable::nokey =
+  "В состоянии нет ключа `1`; ожидается ключ Association с результатом AssociationStudy модуля M9.";
+Atl`M8`BiclusterTable::nokey =
+  "В состоянии нет ключа `1`; ожидается ключ Biclusters с параметрами и списком бикластеров модуля M10.";
+Atl`M8`BiclusterPlot::nokey =
+  "В состоянии нет ключа `1`; ожидается ключ Biclusters с главным бикластером и ключ Raw с исходными строками.";
+
+(* пара файлов Markdown + CSV с разными ячейками: Markdown собирается из
+   mdRows функцией m8pipe (через m8cell), CSV экспортируется из csvRows
+   с машинными числами (m8csv) — как таблица 3.7_perf; m8table здесь не
+   годится, он пишет обе формы из одних и тех же строк *)
+m8tablePair[name_, header_, mdRows_, csvRows_, outdir_] :=
+  Module[{md = FileNameJoin[{outdir, name <> ".md"}],
+     csv = FileNameJoin[{outdir, name <> ".csv"}], st},
+   st = OpenWrite[md, CharacterEncoding -> "UTF-8"];
+   WriteString[st, StringRiffle[m8pipe[header, mdRows], "\n"] <> "\n"];
+   Close[st];
+   Export[csv, Map[m8csv, Prepend[csvRows, header], {2}], "CSV",
+    CharacterEncoding -> "UTF-8"];
+   {md, csv}];
+
+(* таблица ассоциативных правил: все правила из state["Association"] в
+   порядке модуля M9 (по убыванию Lift); антецедент и консеквент — списки
+   имен элементов, в ячейку идут через запятую; Support, Confidence и Lift
+   (точные рациональные) в Markdown печатаются фиксированной формой с
+   четырьмя знаками после точки, в CSV — машинными вещественными, номер
+   правила остается целым *)
+AssociationTable[state_Association, outdir_] :=
+  Module[{rules, header, mdRows, csvRows},
+   If[! KeyExistsQ[state, "Association"],
+    Message[Atl`M8`AssociationTable::nokey, "Association"];
+    Return[$Failed, Module]];
+   rules = state["Association"]["Rules"];
+   header = {"№", "Антецедент", "Консеквент", "Support", "Confidence", "Lift"};
+   mdRows = Table[With[{r = rules[[i]]},
+      {i, StringRiffle[r["Antecedent"], ", "], StringRiffle[r["Consequent"], ", "],
+       ToString[NumberForm[N[r["Support"]], {6, 4}]],
+       ToString[NumberForm[N[r["Confidence"]], {6, 4}]],
+       ToString[NumberForm[N[r["Lift"]], {6, 4}]]}], {i, Length[rules]}];
+   csvRows = Table[With[{r = rules[[i]]},
+      {i, StringRiffle[r["Antecedent"], ", "], StringRiffle[r["Consequent"], ", "],
+       N[r["Support"]], N[r["Confidence"]], N[r["Lift"]]}], {i, Length[rules]}];
+   m8tablePair["association_rules", header, mdRows, csvRows, outdir]];
+
+(* таблица бикластеров: по строке на элемент state["Biclusters"]["Biclusters"]
+   в порядке модуля M10; «Лет» — только число годов (полные списки годов
+   остаются в biclusters.json: 105 годов в ячейку не помещаются), месяцы —
+   через запятую; MSR в Markdown печатается фиксированной формой с тремя
+   знаками после точки, в CSV — машинным вещественным; «Вырожден» — флаг
+   Degenerate, который m8cell в Markdown печатает по-русски («да»/«нет»),
+   а в CSV уходит как True/False *)
+BiclusterTable[state_Association, outdir_] :=
+  Module[{bics, header, mdRows, csvRows},
+   If[! KeyExistsQ[state, "Biclusters"],
+    Message[Atl`M8`BiclusterTable::nokey, "Biclusters"];
+    Return[$Failed, Module]];
+   bics = state["Biclusters"]["Biclusters"];
+   header = {"№", "Лет", "Месяцы", "MSR", "Объём", "Вырожден"};
+   mdRows = Table[With[{b = bics[[i]]},
+      {i, Length[b["Years"]], StringRiffle[b["Months"], ", "],
+       ToString[NumberForm[N[b["MSR"]], {5, 3}]], b["Volume"],
+       TrueQ[b["Degenerate"]]}], {i, Length[bics]}];
+   csvRows = Table[With[{b = bics[[i]]},
+      {i, Length[b["Years"]], StringRiffle[b["Months"], ", "],
+       N[b["MSR"]], b["Volume"], TrueQ[b["Degenerate"]]}], {i, Length[bics]}];
+   m8tablePair["biclusters", header, mdRows, csvRows, outdir]];
+
+(* русская форма слова по числу (1 год, 2 года, 5 лет) — для заголовка
+   рисунка, который строится из данных *)
+m8plural[n_Integer, forms_List] := forms[[Which[
+   11 <= Mod[n, 100] <= 14, 3,
+   Mod[n, 10] == 1, 1,
+   2 <= Mod[n, 10] <= 4, 2,
+   True, 3]]];
+
+(* рисунок главного бикластера — первого (самого крупного) элемента
+   state["Biclusters"]["Biclusters"]. Years — номера годов (1851, …), а не
+   номера строк матрицы, поэтому порядок лет берется из Raw тем же
+   GatherBy, что в Atl`M10`YearMatrix (первый элемент даты первой строки
+   группы), и годы переводятся в номера строк через AssociationThread;
+   подматрица год x месяц бикластера идет в MatrixPlot. Метки лет — с
+   шагом около десяти (все 105 не помещаются), снизу — номера месяцев
+   бикластера. Стохастики нет. Quiet — как в Figures:
+   FrontEndObject::notavail печатается при построении графиков в
+   headless-ядре, файл при этом валиден *)
+BiclusterPlot[state_Association, outdir_] :=
+  Quiet[Module[{bics, main, years, idx, rows, cols, sub, step, ticksY, ticksX, g},
+    Which[
+      ! KeyExistsQ[state, "Biclusters"],
+       Message[Atl`M8`BiclusterPlot::nokey, "Biclusters"]; Return[$Failed, Module],
+      ! KeyExistsQ[state, "Raw"],
+       Message[Atl`M8`BiclusterPlot::nokey, "Raw"]; Return[$Failed, Module]];
+    bics = state["Biclusters"]["Biclusters"];
+    main = bics[[1]];
+    years = GatherBy[state["Raw"], #[[1, 1]] &][[All, 1, 1, 1]];
+    idx = AssociationThread[years -> Range[Length[years]]];
+    rows = Lookup[idx, main["Years"]];
+    cols = main["Months"];
+    sub = Atl`M10`YearMatrix[state][[rows, cols]];
+    step = Max[1, Quotient[Length[rows], 10]];
+    ticksY = Table[{i, ToString[main["Years"][[i]]]}, {i, 1, Length[rows], step}];
+    ticksX = Table[{j, ToString[cols[[j]]]}, {j, Length[cols]}];
+    g = MatrixPlot[sub,
+      PlotLabel -> "Главный бикластер: " <>
+        ToString[Length[main["Years"]]] <> " " <>
+        m8plural[Length[main["Years"]], {"год", "года", "лет"}] <> " × " <>
+        ToString[Length[cols]] <> " " <>
+        m8plural[Length[cols], {"месяц", "месяца", "месяцев"}] <>
+        " (MSR = " <> ToString[NumberForm[N[main["MSR"]], {5, 3}]] <> ")",
+      FrameLabel -> {"Год", "Месяц"},
+      FrameTicks -> {{ticksY, None}, {ticksX, None}},
+      ImagePadding -> All,
+      ImageSize -> {420, 640}];
+    m8plot["bicluster_main", g, outdir]],
+   FrontEndObject::notavail];
 
 End[];
 EndPackage[];
